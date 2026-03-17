@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>YouTube Playlist Extractor</title>
+</head>
+<body>
+
+  <h2>Enter YouTube Playlist URL</h2>
+  
+  <input type="text" id="playlistUrl" placeholder="Paste playlist link here" size="60">
+  <button onclick="getPlaylist()">Get Videos</button>
+
+  <h3>Video List:</h3>
+  <ul id="videoList"></ul>
+
+  <script>
+    async function getPlaylist() {
+      const playlistUrl = document.getElementById("playlistUrl").value;
+
+      const response = await fetch("http://localhost:5000/get-playlist", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ playlistUrl })
+      });
+
+      const data = await response.json();
+
+      const videoList = document.getElementById("videoList");
+      videoList.innerHTML = "";
+
+      data.forEach(video => {
+        const li = document.createElement("li");
+        li.innerHTML = `<a href="${video.videoUrl}" target="_blank">${video.title}</a>`;
+        videoList.appendChild(li);
+      });
+    }
+  </script>
+
+</body>
+</html>
