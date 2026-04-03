@@ -1,14 +1,10 @@
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Layout — sidebar + top bar wrapper for all authenticated pages
-// This is a basic working version. Will be enhanced in later features.
-// ─────────────────────────────────────────────────────────────────────────────
 export default function Layout({ children }) {
-  const navigate   = useNavigate();
-  const location   = useLocation();
-  const user       = JSON.parse(localStorage.getItem('user') || '{}');
-  const isAdmin    = user.role === 'admin';
+  const navigate  = useNavigate();
+  const location  = useLocation();
+  const user      = JSON.parse(localStorage.getItem('user') || '{}');
+  const isAdmin   = user.role === 'admin';
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -16,7 +12,7 @@ export default function Layout({ children }) {
     navigate('/login');
   };
 
-  // Navigation links depending on role
+  // ── Student navigation ────────────────────────────────────────────────────
   const studentLinks = [
     { to: '/dashboard', label: '🏠 Dashboard' },
     { to: '/courses',   label: '📚 Courses'   },
@@ -24,38 +20,52 @@ export default function Layout({ children }) {
     { to: '/quiz',      label: '🧠 Quiz'      },
   ];
 
+  // ── Admin navigation — includes Courses for playlist/content management ──
   const adminLinks = [
-    { to: '/admin',         label: '📊 Dashboard'  },
-    { to: '/admin/users',   label: '👥 Users'       },
-    { to: '/admin/content', label: '📋 Content'     },
+    { to: '/admin',         label: '📊 Dashboard' },
+    { to: '/admin/courses', label: '📚 Courses'   },  // ← NEW
+    { to: '/admin/users',   label: '👥 Users'     },
+    { to: '/admin/content', label: '📋 Content'   },
   ];
 
   const links = isAdmin ? adminLinks : studentLinks;
 
+  // isActive: mark link active if path starts with the link's `to`
+  // (so /admin/courses stays active even when modal is open)
+  const isActive = (to) => {
+    if (to === '/admin') return location.pathname === '/admin';
+    return location.pathname.startsWith(to);
+  };
+
   return (
-    <div style={styles.wrapper}>
+    <div style={S.wrapper}>
+
       {/* ── Sidebar ── */}
-      <aside style={styles.sidebar}>
+      <aside style={S.sidebar}>
+
         {/* Brand */}
-        <div style={styles.brand}>
+        <div style={S.brand}>
           <span style={{ fontSize: '22px' }}>📚</span>
-          <span style={styles.brandText}>StudyMate</span>
+          <span style={S.brandText}>StudyMate</span>
         </div>
 
         {/* Role badge */}
-        <div style={styles.roleBadge}>
+        <div style={{
+          ...S.roleBadge,
+          ...(isAdmin ? S.roleBadgeAdmin : S.roleBadgeStudent),
+        }}>
           {isAdmin ? '🔐 Admin' : '🎓 Student'}
         </div>
 
         {/* Nav links */}
-        <nav style={styles.nav}>
+        <nav style={S.nav}>
           {links.map((link) => (
             <Link
               key={link.to}
               to={link.to}
               style={{
-                ...styles.navLink,
-                ...(location.pathname === link.to ? styles.navLinkActive : {}),
+                ...S.navLink,
+                ...(isActive(link.to) ? S.navLinkActive : {}),
               }}
             >
               {link.label}
@@ -63,26 +73,26 @@ export default function Layout({ children }) {
           ))}
         </nav>
 
-        {/* User info + logout at the bottom */}
-        <div style={styles.userSection}>
-          <p style={styles.userName}>{user.name || 'User'}</p>
-          <p style={styles.userEmail}>{user.email || ''}</p>
-          <button onClick={handleLogout} style={styles.logoutBtn}>
+        {/* User info + logout */}
+        <div style={S.userSection}>
+          <p style={S.userName}>{user.name || 'User'}</p>
+          <p style={S.userEmail}>{user.email || ''}</p>
+          <button onClick={handleLogout} style={S.logoutBtn}>
             🚪 Logout
           </button>
         </div>
       </aside>
 
       {/* ── Main content ── */}
-      <main style={styles.main}>
+      <main style={S.main}>
         {children}
       </main>
     </div>
   );
 }
 
-// ─── Styles ──────────────────────────────────────────────────────────────────
-const styles = {
+// ─────────────────────────────────────────────────────────────────────────────
+const S = {
   wrapper: {
     display: 'flex',
     minHeight: '100vh',
@@ -99,6 +109,8 @@ const styles = {
     padding: '24px 16px',
     position: 'sticky',
     top: 0,
+    height: '100vh',
+    overflowY: 'auto',
     flexShrink: 0,
   },
   brand: {
@@ -114,15 +126,22 @@ const styles = {
     letterSpacing: '-0.3px',
   },
   roleBadge: {
-    background: 'rgba(99,102,241,0.2)',
-    border: '1px solid rgba(99,102,241,0.3)',
     borderRadius: '8px',
     padding: '5px 10px',
-    color: '#a5b4fc',
     fontSize: '12px',
     fontWeight: '500',
     marginBottom: '24px',
     textAlign: 'center',
+  },
+  roleBadgeAdmin: {
+    background: 'rgba(99,102,241,0.2)',
+    border: '1px solid rgba(99,102,241,0.3)',
+    color: '#a5b4fc',
+  },
+  roleBadgeStudent: {
+    background: 'rgba(34,197,94,0.15)',
+    border: '1px solid rgba(34,197,94,0.25)',
+    color: '#86efac',
   },
   nav: {
     display: 'flex',
@@ -169,7 +188,6 @@ const styles = {
     color: '#fca5a5',
     fontSize: '13px',
     cursor: 'pointer',
-    transition: 'background 0.15s',
   },
   main: {
     flex: 1,
